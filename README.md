@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | ПР2. Мінімальний асистент зі структурованим виходом | [`docs/triage.md`](docs/triage.md) | `practical/triage` |
 | ПР3. RAG над базою знань компанії | [`docs/knowledge-base.md`](docs/knowledge-base.md) | `practical/knowledge-base` |
+| ПР4. Інструмент «створити тикет» і ескалація до людини | [`docs/escalation.md`](docs/escalation.md) | `practical/escalation` |
 
 Що саме додав реліз, показує порівняння двох тегів на GitHub або `git diff <тег> <тег> --stat`.
 

@@ -1,14 +1,25 @@
-"""Stand-ins for the provider: tests run without network or API key.
+"""Stand-ins for the provider and the knowledge base: tests run without network or API key.
+
+FakeModel stands in for the chat model (structured output, plain text, tool
+calls built with tool_call()), FakeEmbeddings for the embedding model, and
+FakeKnowledgeBase for KnowledgeBase.search(), so agent tests do not need a
+working index.
 
 Course file: do not edit, the next practical may update it.
 """
 
+from datetime import date
+from typing import Literal
+from uuid import uuid4
+
+from langchain_core.documents import Document
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import BaseModel, Field
 
 USAGE = {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120}
@@ -21,16 +32,30 @@ class InvalidOutput:
         self.text = text
 
 
+def tool_call(name: str, **args) -> AIMessage:
+    """A model reply that asks for one action: tool `name` with these arguments.
+
+    Each call gets a unique id, as a real model's tool calls do.
+    """
+    return AIMessage("", tool_calls=[{"name": name, "args": args, "id": f"call_{uuid4().hex[:8]}", "type": "tool_call"}])
+
+
 class FakeModel(BaseChatModel):
     """Returns scripted replies in order and records what it received.
 
     A reply is one of: an instance of your schema (valid structured output),
     InvalidOutput (text that fails validation), an exception (a provider error
-    or a timeout, raised as is) or a string (a plain text answer).
+    or a timeout, raised as is), a string (a plain text answer) or an AIMessage,
+    returned as is (tool_call() builds one that asks for an action).
+
+    bind_tools() returns the model itself, so an agent gets the scripted
+    replies; `bound_tools` keeps the tools of the latest binding and
+    `bound_tool_names` their names, as the model would see them.
     """
 
     replies: list = Field(default_factory=list)
     received: list = Field(default_factory=list)
+    bound_tools: list = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -47,8 +72,20 @@ class FakeModel(BaseChatModel):
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
         reply = self._next(messages)
+        if isinstance(reply, AIMessage):
+            message = reply if reply.usage_metadata else reply.model_copy(update={"usage_metadata": USAGE})
+            return ChatResult(generations=[ChatGeneration(message=message)])
         text = reply.text if isinstance(reply, InvalidOutput) else str(reply)
         return ChatResult(generations=[ChatGeneration(message=AIMessage(text, usage_metadata=USAGE))])
+
+    def bind_tools(self, tools, **kwargs):
+        """Records the tools and returns the model itself: replies stay scripted."""
+        self.bound_tools = list(tools)
+        return self
+
+    @property
+    def bound_tool_names(self) -> list[str]:
+        return [convert_to_openai_tool(t)["function"]["name"] for t in self.bound_tools]
 
     def with_structured_output(self, schema, *, include_raw: bool = False, **kwargs):
         """Mirrors the real contract, including include_raw=True with raw, parsed and parsing_error."""
@@ -91,3 +128,52 @@ class FakeEmbeddings(DeterministicFakeEmbedding):
     def embed_query(self, text: str) -> list[float]:
         self.embedded.append(text)
         return super().embed_query(f"{self.model}:{text}")
+
+
+DEFAULT_FRAGMENTS = [
+    Document(
+        "Відкрийте сторінку входу й натисніть «Забули пароль?». Посилання з листа дійсне 30 хвилин.",
+        id="password-reset#how-to-reset",
+        metadata={"article_id": "password-reset", "title": "Скидання пароля", "audience": "customer"},
+    ),
+    Document(
+        "Повернення понад 5000 грн погоджує керівник команди білінгу. До погодження не називайте клієнту суми.",
+        id="refund-procedure#how-to",
+        metadata={
+            "article_id": "refund-procedure",
+            "title": "Повернення коштів за підписку — процедура",
+            "audience": "operator",
+        },
+    ),
+]
+
+
+class FakeKnowledgeBase:
+    """Stands in for KnowledgeBase: the same search() signature, no index and no embeddings.
+
+    search() returns the fragments this audience may see, in the given order and
+    at most k of them: a customer sees fragments with metadata audience
+    "customer", an operator sees all. It does not rank by the question.
+    `searches` records every call as (question, audience), so a test can check
+    where the audience came from. Without arguments it holds DEFAULT_FRAGMENTS:
+    one fragment for customers and one for operators.
+    """
+
+    VISIBLE = {"customer": {"customer"}, "operator": {"customer", "operator"}}
+
+    def __init__(self, fragments: list[Document] | None = None) -> None:
+        self.fragments = list(DEFAULT_FRAGMENTS if fragments is None else fragments)
+        self.searches: list[tuple[str, str]] = []
+
+    def search(
+        self,
+        question: str,
+        *,
+        audience: Literal["customer", "operator"],
+        method: Literal["bm25", "semantic", "hybrid"] = "hybrid",
+        k: int | None = None,
+        period: date | None = None,
+    ) -> list[Document]:
+        self.searches.append((question, audience))
+        visible = [d for d in self.fragments if d.metadata["audience"] in self.VISIBLE[audience]]
+        return visible if k is None else visible[:k]

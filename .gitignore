@@ -8,3 +8,6 @@ __pycache__/
 # Logs may hold customer text: they stay local
 calls.jsonl
 retrieval.jsonl
+# The stand-in ticketing system and the agent trace hold customer text too
+tickets.jsonl
+trace.jsonl

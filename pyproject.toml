@@ -10,6 +10,7 @@ dependencies = [
     "langchain>=1.4,<2",
     "langchain-google-genai>=4.4,<5",
     "langchain-text-splitters>=1.1,<2",
+    "langgraph>=1.2,<2",
     "pydantic>=2.7,<3",
     "python-dotenv>=1.2",
     "pyyaml>=6",
