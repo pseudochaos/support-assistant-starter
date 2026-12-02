@@ -11,6 +11,7 @@
 | ПР2. Мінімальний асистент зі структурованим виходом | [`docs/triage.md`](docs/triage.md) | `practical/triage` |
 | ПР3. RAG над базою знань компанії | [`docs/knowledge-base.md`](docs/knowledge-base.md) | `practical/knowledge-base` |
 | ПР4. Інструмент «створити тикет» і ескалація до людини | [`docs/escalation.md`](docs/escalation.md) | `practical/escalation` |
+| ПР5. Набір для оцінювання і звіт порівняння з базовим рівнем | [`docs/evaluation.md`](docs/evaluation.md) | `practical/evaluation` |
 
 Що саме додав реліз, показує порівняння двох тегів на GitHub або `git diff <тег> <тег> --stat`.
 
@@ -39,7 +40,7 @@
 5. Перевірте, що все працює:
 
    ```bash
-   uv run pytest                          # тести без мережі й ключа
+   uv run pytest                          # тести без мережі й ключа; тести з позначкою live — лише з -m live
    uv run assistant "Як скинути пароль?"  # у каркасі: handle() is not implemented yet
    ```
 

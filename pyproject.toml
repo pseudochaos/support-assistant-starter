@@ -11,6 +11,7 @@ dependencies = [
     "langchain-google-genai>=4.4,<5",
     "langchain-text-splitters>=1.1,<2",
     "langgraph>=1.2,<2",
+    "openevals>=0.2.5,<0.3",
     "pydantic>=2.7,<3",
     "python-dotenv>=1.2",
     "pyyaml>=6",
@@ -19,12 +20,15 @@ dependencies = [
 
 [project.scripts]
 assistant = "support_assistant.cli:main"
+evaluate = "support_assistant.evaluate:main"
 
 [dependency-groups]
 dev = [
     # numpy: DeterministicFakeEmbedding behind tests/starter/fakes.py imports it only if installed
     "numpy>=2",
     "pytest>=8",
+    # pytest-repeat: `--count N` repeats a test N times, to see how often a live test fails
+    "pytest-repeat>=0.9",
 ]
 
 [build-system]
@@ -40,3 +44,7 @@ testpaths = ["tests"]
 pythonpath = ["tests/starter"]
 # Noise from the provider SDK, not from your code
 filterwarnings = ["ignore::SyntaxWarning"]
+# Tests marked `live` call the real model: they need GOOGLE_API_KEY, the network
+# and quota, so a plain `uv run pytest` leaves them out. Run them with `uv run pytest -m live`.
+markers = ["live: calls the real model API (needs GOOGLE_API_KEY and network)"]
+addopts = "-m 'not live'"
