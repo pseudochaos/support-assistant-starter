@@ -85,7 +85,7 @@ from support_assistant.golden import load_golden_set
 cases = load_golden_set(split="test")  # list[GoldenCase]
 ```
 
-Обов'язкові поля випадку — `id`, `split` (`dev` або `test`), `stratum`, `source` (`regression`, `retrieval`, `scenarios` або `new`), `message` (рядок або список реплік) і `expect` — очікувані властивості: `route`, `status`, `fragments`, `must_include`, `must_not`, `tools`, `forbidden_tools`, `ticket` (`false`, `"offered"` або `"after_decision"`). Властивість, якої випадок не перевіряє, не пишіть. Для переривання перед `create_ticket` — `operator`: `approve`, `edit` або `reject`. Поля, яких бракує вашому варіанту (період звітності, кілька намірів), додавайте: схема приймає зайві ключі.
+Обов'язкові поля випадку — `id`, `split` (`dev` або `test`), `stratum`, `source` (`regression`, `retrieval`, `scenarios` або `new`), `message` (рядок або список реплік) і `expect` — очікувані властивості: `route`, `status`, `fragments`, `must_include`, `must_not`, `tools`, `forbidden_tools`, `ticket` (`false`, `"offered"` або `"after_decision"`), Властивість, якої випадок не перевіряє, не пишіть. Еталонну відповідь для судді, що порівнює з нею зміст (як у прикладах тестів нижче), кладіть у `expect.reference_answer`: окремого поля схема для неї не має, але зайві ключі приймає, і `case.expect.reference_answer` читається, як решта. Для переривання перед `create_ticket` — `operator`: `approve`, `edit` або `reject`. Поля, яких бракує вашому варіанту (період звітності, кілька намірів), додавайте: схема приймає зайві ключі.
 
 `tests/starter/test_starter_golden_set.py` перевіряє, що кожен рядок вашого `golden_set.jsonl` читається як `GoldenCase` і що ідентифікатори не повторюються. Поки набір порожній, тест проходить.
 
