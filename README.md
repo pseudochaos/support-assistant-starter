@@ -12,6 +12,7 @@
 | ПР3. RAG над базою знань компанії | [`docs/knowledge-base.md`](docs/knowledge-base.md) | `practical/knowledge-base` |
 | ПР4. Інструмент «створити тикет» і ескалація до людини | [`docs/escalation.md`](docs/escalation.md) | `practical/escalation` |
 | ПР5. Набір для оцінювання і звіт порівняння з базовим рівнем | [`docs/evaluation.md`](docs/evaluation.md) | `practical/evaluation` |
+| ПР6. Захисні механізми й бюджет вартості | [`docs/operations.md`](docs/operations.md) | `practical/operations` |
 
 Що саме додав реліз, показує порівняння двох тегів на GitHub або `git diff <тег> <тег> --stat`.
 

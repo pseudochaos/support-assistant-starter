@@ -11,3 +11,5 @@ retrieval.jsonl
 # The stand-in ticketing system and the agent trace hold customer text too
 tickets.jsonl
 trace.jsonl
+# The event log holds no customer text, but stays local like the other logs
+logs/

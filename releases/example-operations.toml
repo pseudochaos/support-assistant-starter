@@ -1,0 +1,34 @@
+# Example: a release with this practical's protection. Copy it to
+# releases/<release name>.toml, set release to that name and fill in your own
+# values: limits come from your ADR, prices from the provider's pricing page.
+# The required fields are the ones in example-evaluation.toml; tables and keys
+# beyond them are yours to name.
+#
+# No API keys here: secrets stay in .env, and a manifest can be shown to anyone.
+
+release = "example-operations"
+model = "google_genai:gemini-3.5-flash-lite"
+fallback_model = "groq:qwen/qwen3.8-27b"        # another provider; part of the release: passed the gate
+prompt_version = "v4"
+tools_version = "v2"
+kb_index = "kb-2026-12-08"
+embedding_model = "gemini-embedding-001"
+retrieval_k = 4
+agent_max_model_calls = 6
+guardrails_version = "g1"
+golden_set = "golden-v2"
+# gate_report = "reports/eval/<run>.jsonl"      # written by `uv run release check`
+
+[limits]
+# input_max_chars = ...                         # checked before any model call
+# customer_requests_per_day = ...
+# customer_tokens_per_day = ...
+# app_cost_per_day_usd = ...                    # the daily share of the monthly budget in your ADR
+
+[guardrails]
+# Thresholds of your guardrails, one key per threshold.
+
+[prices]
+# USD per 1M tokens for every model of the release, from the provider's pricing page.
+# source = "https://ai.google.dev/gemini-api/docs/pricing"
+# checked = "YYYY-MM-DD"

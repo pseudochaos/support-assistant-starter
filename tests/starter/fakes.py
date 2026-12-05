@@ -1,13 +1,15 @@
 """Stand-ins for the provider and the knowledge base: tests run without network or API key.
 
 FakeModel stands in for the chat model (structured output, plain text, tool
-calls built with tool_call()), FakeEmbeddings for the embedding model, and
+calls built with tool_call(), provider errors, slow replies with Slow),
+FakeEmbeddings for the embedding model, and
 FakeKnowledgeBase for KnowledgeBase.search(), so agent tests do not need a
 working index.
 
 Course file: do not edit, the next practical may update it.
 """
 
+import time
 from datetime import date
 from typing import Literal
 from uuid import uuid4
@@ -32,6 +34,20 @@ class InvalidOutput:
         self.text = text
 
 
+class Slow:
+    """A reply that comes after a delay: FakeModel sleeps `seconds`, then gives `reply`.
+
+    `reply` is any reply FakeModel accepts, an exception included: a provider
+    that answers slowly and then fails. The fake has no timeout of its own, so
+    a timeout set on the real model does not stop the sleep: Slow shows what
+    your latency measurement, your deadline and your event log see.
+    """
+
+    def __init__(self, seconds: float, reply):
+        self.seconds = seconds
+        self.reply = reply
+
+
 def tool_call(name: str, **args) -> AIMessage:
     """A model reply that asks for one action: tool `name` with these arguments.
 
@@ -46,7 +62,17 @@ class FakeModel(BaseChatModel):
     A reply is one of: an instance of your schema (valid structured output),
     InvalidOutput (text that fails validation), an exception (a provider error
     or a timeout, raised as is), a string (a plain text answer) or an AIMessage,
-    returned as is (tool_call() builds one that asks for an action).
+    returned as is (tool_call() builds one that asks for an action); Slow wraps
+    any of them in a delay.
+
+    For a provider failure, script the exceptions from langchain_core.exceptions
+    that the real model raises: ModelAPIError (the provider's server error,
+    HTTP 5xx) and ModelRateLimitError (quota exhausted, HTTP 429). The Gemini
+    integration raises subclasses of these, so code that catches them catches
+    the real errors too. Not every error is one of them: a Gemini timeout
+    arrives as httpx2.ReadTimeout from the HTTP client, neither TimeoutError nor
+    ModelTimeoutError, and the Groq integration raises its own classes from the
+    groq package. So code that hands over to an operator catches Exception.
 
     bind_tools() returns the model itself, so an agent gets the scripted
     replies; `bound_tools` keeps the tools of the latest binding and
@@ -66,6 +92,9 @@ class FakeModel(BaseChatModel):
         if not self.replies:
             raise AssertionError("FakeModel has no scripted replies left")
         reply = self.replies.pop(0)
+        if isinstance(reply, Slow):
+            time.sleep(reply.seconds)
+            reply = reply.reply
         if isinstance(reply, BaseException):
             raise reply
         return reply
